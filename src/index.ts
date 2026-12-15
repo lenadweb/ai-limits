@@ -5,6 +5,7 @@ import { ClaudeProvider, mapClaudeUsage, scopedBucketKey as claudeScopedBucketKe
 import { ChatGptProvider } from "@/providers/chatgpt.js";
 import { GeminiProvider } from "@/providers/gemini.js";
 import { MiniMaxProvider } from "@/providers/minimax.js";
+import { OllamaProvider, mapOllamaUsage } from "@/providers/ollama.js";
 import { OpenCodeProvider, mapOpenCodeUsage } from "@/providers/opencode.js";
 import { OpenRouterProvider } from "@/providers/openrouter.js";
 import { BaseProvider } from "@/providers/base.js";
@@ -17,6 +18,7 @@ export { ClaudeProvider, mapClaudeUsage, claudeScopedBucketKey };
 export { ChatGptProvider };
 export { GeminiProvider };
 export { MiniMaxProvider };
+export { OllamaProvider, mapOllamaUsage };
 export { OpenCodeProvider, mapOpenCodeUsage };
 export { OpenRouterProvider };
 
@@ -35,6 +37,7 @@ export class LimitsClient {
       [ProviderName.ChatGpt]: new ChatGptProvider(withCacheDefault(options?.chatgpt)),
       [ProviderName.Gemini]: new GeminiProvider(withCacheDefault(options?.gemini)),
       [ProviderName.MiniMax]: new MiniMaxProvider(withCacheDefault(options?.minimax)),
+      [ProviderName.Ollama]: new OllamaProvider(withCacheDefault(options?.ollama)),
       [ProviderName.OpenCode]: new OpenCodeProvider(withCacheDefault(options?.opencode)),
       [ProviderName.OpenRouter]: new OpenRouterProvider(withCacheDefault(options?.openrouter)),
     };
