@@ -4,6 +4,7 @@ export enum ProviderName {
   ChatGpt = "chatgpt",
   Gemini = "gemini",
   MiniMax = "minimax",
+  Ollama = "ollama",
   OpenCode = "opencode",
   OpenRouter = "openrouter",
 }
@@ -126,6 +127,7 @@ export interface LimitsClientOptions {
   chatgpt?: ChatGptOptions;
   gemini?: GeminiOptions;
   minimax?: ApiKeyOptions;
+  ollama?: ApiKeyOptions;
   opencode?: OpenCodeOptions;
   openrouter?: ApiKeyOptions;
 }
@@ -243,6 +245,32 @@ export interface MiniMaxRawResponse {
     current_weekly_remaining_percent?: number;
   }>;
   base_resp: { status_code: number; status_msg: string };
+}
+
+export interface OllamaLegacyLimit {
+  remaining_percent: number;
+  resets_at: string;
+}
+
+export interface OllamaLegacyBalance {
+  session: OllamaLegacyLimit;
+  weekly: OllamaLegacyLimit;
+}
+
+export interface OllamaCreditsBalance {
+  balance_usd: number;
+  allowance_usd: number;
+  period: {
+    from: string;
+    until: string;
+  };
+}
+
+export interface OllamaRawResponse {
+  included: OllamaLegacyBalance | OllamaCreditsBalance;
+  purchased: {
+    balance_usd: number;
+  };
 }
 
 export interface OpenCodeGoMeter {

@@ -31,6 +31,7 @@ Next Reset:    in 2h 14m
 | Gemini | Google Cloud Code Assist | `~/.gemini/oauth_creds.json` |
 | Antigravity | Antigravity CLI (`agy --print /usage`) | `agy` CLI signed in to your Google account |
 | MiniMax | MiniMax OpenPlatform API | `MINIMAX_API_KEY` environment variable |
+| Ollama Cloud | Ollama Cloud balance API | `OLLAMA_API_KEY` environment variable |
 | OpenCode | OpenCode Console API (Go + Zen budgets) | `OPENCODE_API_KEY` environment variable |
 | OpenRouter | OpenRouter API key endpoint | `OPENROUTER_API_KEY` environment variable |
 
@@ -39,6 +40,8 @@ The credentials are created by the providers' own CLIs and IDE plugins. If those
 OpenRouter has no plan-based quota. Instead it reports the per-key spend limit (e.g. `$3 / month`): if the key has a limit set, you get an overall usage bar and reset time; if the key is unlimited, the spend is shown for information only.
 
 OpenCode is read with a Console API key. Go, Go Plus and Go Teams report the 5-hour, weekly and monthly allowance of the signed-in member, while Zen workspaces report their monthly dollar budgets and prepaid balance. Both kinds of data are merged into one provider, so a workspace using Go with Extra Usage shows the Go windows, the budgets and the balance together.
+
+Ollama Cloud reports either legacy plan limits (session and weekly windows with the percentage remaining) or monthly included credits (remaining balance, allowance and period), depending on the account's plan. Both shapes are normalized: legacy plans produce `session` and `weekly` buckets, credit plans produce an `included` bucket, and the purchased credit balance is reported separately. Ollama allows 10 balance requests per minute per user, so poll no more than once per minute.
 
 ## Installation
 
@@ -69,6 +72,7 @@ ai-limits show claude
 ai-limits show chatgpt
 ai-limits show gemini
 ai-limits show minimax
+ai-limits show ollama
 ai-limits show opencode
 ai-limits show openrouter
 ai-limits show antigravity
@@ -202,6 +206,7 @@ await oc.getBalance();       // number | null — Zen prepaid balance in USD
 | Claude | `getFiveHourUsage()`, `getSevenDayUsage()`, `getSonnetWeeklyUsage()`, `getScopedWeeklyUsage(model)`, `listScopedWeeklyUsage()` |
 | ChatGPT | `getPrimaryWindow()`, `getSecondaryWindow()` |
 | MiniMax | `getDailyUsage()`, `getWeeklyUsage()` |
+| Ollama Cloud | `getSessionUsage()`, `getWeeklyUsage()`, `getIncludedUsage()`, `getPurchasedBalance()` |
 | OpenCode | `getRollingUsage()`, `getWeeklyUsage()`, `getMonthlyUsage()`, `getBudgets()`, `getBudgetUsage(ruleID)`, `getBalance()` |
 | Gemini | `getModelUsage(modelId)`, `getModels()` |
 | Antigravity | `getModelUsage(modelId)`, `getModels()` |
@@ -257,6 +262,9 @@ const client = new LimitsClient({
   minimax: {
     apiKey: process.env.MINIMAX_API_KEY,
   },
+  ollama: {
+    apiKey: process.env.OLLAMA_API_KEY,
+  },
   opencode: {
     apiKey: process.env.OPENCODE_API_KEY,
     // Optional workspace override; usually unnecessary with an API key.
@@ -278,6 +286,7 @@ This tool never asks for your passwords and never sends your tokens anywhere exc
 - Gemini: reads Google OAuth credentials from `~/.gemini/oauth_creds.json`.
 - Antigravity: runs `agy --print /usage --output-format json` and reads the plan-level quota pools it reports (e.g. Gemini Models, Claude and GPT models). Each pool becomes a bucket keyed by the id `agy` reports, such as `gemini-weekly` or `3p-weekly`, and `overallUsagePercent` is the most used pool. The binary is taken from the `binaryPath` option, the `AGY_BIN` environment variable, `agy` on `PATH`, or `~/.local/bin/agy`. If `agy` is missing or fails, an error is returned instead of usage numbers.
 - MiniMax: uses the `MINIMAX_API_KEY` environment variable, or the `apiKey` option.
+- Ollama Cloud: uses the `OLLAMA_API_KEY` environment variable, or the `apiKey` option. Calls `GET https://ollama.com/api/balance` with the key as a bearer token. Legacy plans return `session` and `weekly` limits with `remaining_percent` and `resets_at`; credit plans return `included.balance_usd`, `included.allowance_usd` and `included.period`. `purchased.balance_usd` is included as an informational bucket. The endpoint allows 10 requests per minute per user across all keys and devices.
 - OpenCode: uses the `OPENCODE_API_KEY` environment variable, or the `apiKey` option. Calls `GET /zen/go/v1/usage` for the Go allowance and `GET /console/api/policies/current-budgets` for Console budgets, then adds the Zen prepaid balance from `GET /console/api/billing/status` when that endpoint is readable with the key. A workspace without Go keeps its budgets; a workspace without budgets keeps its Go windows.
 - OpenRouter: uses the `OPENROUTER_API_KEY` environment variable, or the `apiKey` option. Calls `GET /api/v1/key` to read the key's spend limit and usage.
 
