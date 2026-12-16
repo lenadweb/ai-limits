@@ -28,6 +28,7 @@ Next Reset:    in 2h 14m
 | --- | --- | --- |
 | Claude | Anthropic / Claude Code CLI | macOS Keychain or `~/.claude/.credentials.json` |
 | ChatGPT / Codex | ChatGPT backend API | `~/.codex/auth.json` |
+| CodeRabbit | CodeRabbit CLI (`coderabbit usage --agent`) | `coderabbit auth login` |
 | Gemini | Google Cloud Code Assist | `~/.gemini/oauth_creds.json` |
 | Antigravity | Antigravity CLI (`agy --print /usage`) | `agy` CLI signed in to your Google account |
 | MiniMax | MiniMax OpenPlatform API | `MINIMAX_API_KEY` environment variable |
@@ -42,6 +43,8 @@ OpenRouter has no plan-based quota. Instead it reports the per-key spend limit (
 OpenCode is read with a Console API key. Go, Go Plus and Go Teams report the 5-hour, weekly and monthly allowance of the signed-in member, while Zen workspaces report their monthly dollar budgets and prepaid balance. Both kinds of data are merged into one provider, so a workspace using Go with Extra Usage shows the Go windows, the budgets and the balance together.
 
 Ollama Cloud reports either legacy plan limits (session and weekly windows with the percentage remaining) or monthly included credits (remaining balance, allowance and period), depending on the account's plan. Both shapes are normalized: legacy plans produce `session` and `weekly` buckets, credit plans produce an `included` bucket, and the purchased credit balance is reported separately. Ollama allows 10 balance requests per minute per user, so poll no more than once per minute.
+
+CodeRabbit reports the rolling hourly included-review allowance for the repository the CLI runs in. Inside a git repository, the `included_reviews` bucket carries the remaining count, the limit and the window; outside one the allowance is marked unavailable while billing usage still works. Billing-period review count and spend become informational buckets (`period_reviews` and `spend`) because they have no quota denominator.
 
 ## Installation
 
@@ -70,6 +73,7 @@ ai-limits show
 # A single provider
 ai-limits show claude
 ai-limits show chatgpt
+ai-limits show coderabbit
 ai-limits show gemini
 ai-limits show minimax
 ai-limits show ollama
@@ -205,6 +209,7 @@ await oc.getBalance();       // number | null — Zen prepaid balance in USD
 | --- | --- |
 | Claude | `getFiveHourUsage()`, `getSevenDayUsage()`, `getSonnetWeeklyUsage()`, `getScopedWeeklyUsage(model)`, `listScopedWeeklyUsage()` |
 | ChatGPT | `getPrimaryWindow()`, `getSecondaryWindow()` |
+| CodeRabbit | `getIncludedReviews()`, `getPeriodReviews()`, `getSpend()` |
 | MiniMax | `getDailyUsage()`, `getWeeklyUsage()` |
 | Ollama Cloud | `getSessionUsage()`, `getWeeklyUsage()`, `getIncludedUsage()`, `getPurchasedBalance()` |
 | OpenCode | `getRollingUsage()`, `getWeeklyUsage()`, `getMonthlyUsage()`, `getBudgets()`, `getBudgetUsage(ruleID)`, `getBalance()` |
@@ -255,6 +260,11 @@ const client = new LimitsClient({
   chatgpt: {
     authPath: "/custom/path/auth.json",
   },
+  coderabbit: {
+    repositoryPath: "/path/to/a/git/repository",
+    // Optional: defaults to CODERABBIT_CLI_PATH, then coderabbit on PATH and common install paths.
+    binaryPath: "/custom/path/coderabbit",
+  },
   gemini: {
     credentialsPath: "/custom/path/oauth_creds.json",
     projectId: "your-gcp-project",
@@ -283,6 +293,7 @@ This tool never asks for your passwords and never sends your tokens anywhere exc
 - Claude: besides the session and account-wide weekly windows, Anthropic also reports weekly limits scoped to a single model, e.g. `Fable`. Which models an account reports is decided by Anthropic and changes as new ones ship, so they cannot be enumerated up front: each one becomes its own bucket, keyed `7d_<model>_quota` and carrying `scope.model`. Read them with `listScopedWeeklyUsage()`, or filter `perModel` on `scope`. `overallUsagePercent` stays account-wide, since a scoped limit caps one model and cannot speak for the account. Accounts still on the older response shape keep exactly the buckets they had.
 - Claude: reads the token from the macOS Keychain entry `Claude Code-credentials`, or from `~/.claude/.credentials.json`. Set `useKeychain: false` to force the file. When the OAuth token expires it is refreshed automatically through Anthropic's token endpoint and written back to the same credential store, so Claude Code stays logged in. Set `autoRefresh: false` to disable this.
 - ChatGPT / Codex: reads the access token and account id from `~/.codex/auth.json`.
+- CodeRabbit: runs `coderabbit usage --agent` in the `repositoryPath` option (default: the current directory) using the CLI's own login (`coderabbit auth login`). Included reviews are reported for that repository; billing-period usage is account-wide. The binary is taken from the `binaryPath` option, the `CODERABBIT_CLI_PATH` environment variable, `coderabbit` on `PATH`, or common install paths (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`). Each read-only poll sets `CODERABBIT_CLI_DISABLE_AUTO_UPDATE=true` and `NO_COLOR=1`. A missing CLI or missing login is returned as an auth error.
 - Gemini: reads Google OAuth credentials from `~/.gemini/oauth_creds.json`.
 - Antigravity: runs `agy --print /usage --output-format json` and reads the plan-level quota pools it reports (e.g. Gemini Models, Claude and GPT models). Each pool becomes a bucket keyed by the id `agy` reports, such as `gemini-weekly` or `3p-weekly`, and `overallUsagePercent` is the most used pool. The binary is taken from the `binaryPath` option, the `AGY_BIN` environment variable, `agy` on `PATH`, or `~/.local/bin/agy`. If `agy` is missing or fails, an error is returned instead of usage numbers.
 - MiniMax: uses the `MINIMAX_API_KEY` environment variable, or the `apiKey` option.

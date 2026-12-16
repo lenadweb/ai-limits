@@ -1,6 +1,6 @@
 {
   "name": "@lenadweb/ai-limits",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "CLI and TypeScript SDK to access AI agent limits and usage stats across multiple providers.",
   "type": "module",
   "main": "./dist/index.js",
@@ -54,6 +54,7 @@
     "ai",
     "limits",
     "copilot",
+    "coderabbit",
     "gemini",
     "claude",
     "chatgpt",

@@ -114,7 +114,7 @@ function renderResult(result: StandardUsageResult, logger: Logger) {
 program
   .command("show")
   .description("Display usage and limits for AI providers")
-  .argument("[provider]", "AI Provider name (antigravity, claude, chatgpt, gemini, minimax, ollama, opencode, openrouter)")
+  .argument("[provider]", "AI Provider name (antigravity, claude, chatgpt, coderabbit, gemini, minimax, ollama, opencode, openrouter)")
   .option("-a, --all", "Query all providers", false)
   .action(async (providerArg, options) => {
     try {
@@ -124,6 +124,7 @@ program
           ProviderName.Antigravity,
           ProviderName.Claude,
           ProviderName.ChatGpt,
+          ProviderName.CodeRabbit,
           ProviderName.Gemini,
           ProviderName.MiniMax,
           ProviderName.Ollama,

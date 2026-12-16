@@ -2,6 +2,7 @@ export enum ProviderName {
   Antigravity = "antigravity",
   Claude = "claude",
   ChatGpt = "chatgpt",
+  CodeRabbit = "coderabbit",
   Gemini = "gemini",
   MiniMax = "minimax",
   Ollama = "ollama",
@@ -106,6 +107,13 @@ export interface ChatGptOptions extends CacheOptions {
   authPath?: string;
 }
 
+export interface CodeRabbitOptions extends CacheOptions {
+  /** Path to the `coderabbit` CLI. Defaults to `CODERABBIT_CLI_PATH`, then `coderabbit` on PATH, then common install locations. */
+  binaryPath?: string;
+  /** Git repository directory to run `coderabbit usage` in. Included-review availability is reported for that repository. Defaults to the current working directory. */
+  repositoryPath?: string;
+}
+
 export interface GeminiOptions extends CacheOptions {
   credentialsPath?: string;
   projectId?: string;
@@ -125,6 +133,7 @@ export interface LimitsClientOptions {
   antigravity?: AntigravityOptions;
   claude?: ClaudeOptions;
   chatgpt?: ChatGptOptions;
+  coderabbit?: CodeRabbitOptions;
   gemini?: GeminiOptions;
   minimax?: ApiKeyOptions;
   ollama?: ApiKeyOptions;
@@ -214,6 +223,55 @@ export interface ChatGptRawResponse {
     available_count: number;
     applicable_available_count: number;
   } | null;
+}
+
+export interface CodeRabbitIncludedReviews {
+  state?: "available" | "unavailable" | (string & {});
+  reason?: string;
+  repository?: string;
+  limit?: number;
+  remaining?: number;
+  rollingWindowMs?: number;
+  fullCapacityInMs?: number;
+}
+
+export interface CodeRabbitBillingPeriod {
+  state?: "available" | "unavailable" | (string & {});
+  reason?: string;
+  scope?: string;
+  usageBillingStatus?: string;
+  user?: string;
+  reviewsCount?: number;
+  spendCents?: number;
+  resetsAt?: string | null;
+  reviewSpendingCap?: {
+    scope?: string;
+    limitCents?: number | null;
+    isActive?: boolean;
+  } | null;
+}
+
+export interface CodeRabbitCredits {
+  state?: "available" | "unavailable" | (string & {});
+  reason?: string;
+  [key: string]: unknown;
+}
+
+/** The usage NDJSON event printed by `coderabbit usage --agent`. */
+export interface CodeRabbitRawResponse {
+  type?: string;
+  phase?: string;
+  status?: string;
+  action?: string;
+  message?: string;
+  organization?: string;
+  includedReviews?: CodeRabbitIncludedReviews;
+  billingPeriod?: CodeRabbitBillingPeriod;
+  reviewCredits?: {
+    prepaid?: CodeRabbitCredits;
+    legacyCli?: CodeRabbitCredits;
+  };
+  [key: string]: unknown;
 }
 
 export interface GeminiRawResponse {

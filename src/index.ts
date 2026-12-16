@@ -3,6 +3,7 @@ import { resolveLogger } from "@/utils.js";
 import { AntigravityProvider, mapAntigravityUsage } from "@/providers/antigravity.js";
 import { ClaudeProvider, mapClaudeUsage, scopedBucketKey as claudeScopedBucketKey } from "@/providers/claude.js";
 import { ChatGptProvider } from "@/providers/chatgpt.js";
+import { CodeRabbitProvider, mapCodeRabbitUsage } from "@/providers/coderabbit.js";
 import { GeminiProvider } from "@/providers/gemini.js";
 import { MiniMaxProvider } from "@/providers/minimax.js";
 import { OllamaProvider, mapOllamaUsage } from "@/providers/ollama.js";
@@ -16,6 +17,7 @@ export { BaseProvider };
 export { AntigravityProvider, mapAntigravityUsage };
 export { ClaudeProvider, mapClaudeUsage, claudeScopedBucketKey };
 export { ChatGptProvider };
+export { CodeRabbitProvider, mapCodeRabbitUsage };
 export { GeminiProvider };
 export { MiniMaxProvider };
 export { OllamaProvider, mapOllamaUsage };
@@ -35,6 +37,7 @@ export class LimitsClient {
       [ProviderName.Antigravity]: new AntigravityProvider(withCacheDefault(options?.antigravity)),
       [ProviderName.Claude]: new ClaudeProvider(withCacheDefault(options?.claude)),
       [ProviderName.ChatGpt]: new ChatGptProvider(withCacheDefault(options?.chatgpt)),
+      [ProviderName.CodeRabbit]: new CodeRabbitProvider(withCacheDefault(options?.coderabbit)),
       [ProviderName.Gemini]: new GeminiProvider(withCacheDefault(options?.gemini)),
       [ProviderName.MiniMax]: new MiniMaxProvider(withCacheDefault(options?.minimax)),
       [ProviderName.Ollama]: new OllamaProvider(withCacheDefault(options?.ollama)),
